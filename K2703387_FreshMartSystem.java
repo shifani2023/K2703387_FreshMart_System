@@ -7,7 +7,8 @@ public class K2703387_FreshMartSystem {
     private static K2703387_InventoryManager inventory = new K2703387_InventoryManager();
     private static List<K2703387_Customer> customers = new ArrayList<>();
     private static List<K2703387_Order> allOrders = new ArrayList<>();
-    private static K2703387_Administrator admin = new K2703387_Administrator("ADM01", "System Admin", "admin@freshmart.lk", "0112345678");
+    private static K2703387_Administrator admin = new K2703387_Administrator("ADM01",
+            "System Admin", "admin@freshmart.lk", "0112345678");
     private static Scanner scanner = new Scanner(System.in);
     private static int orderCounter = 1001;
 
@@ -75,37 +76,160 @@ public class K2703387_FreshMartSystem {
 
             switch (safeReadLine()) {
                 case "1":
-                    System.out.print("Product ID: "); String id = safeReadLine();
-                    System.out.print("Product Name: "); String name = safeReadLine();
-                    System.out.print("Category (Vegetables/Fruits/Dairy/Household Essentials): "); String cat = safeReadLine();
-                    System.out.print("Unit Price (LKR): "); double price = Double.parseDouble(safeReadLine());
-                    System.out.print("Stock Quantity: "); int qty = Integer.parseInt(safeReadLine());
-                    inventory.addProduct(new K2703387_Product(id, name, cat, price, qty));
-                    System.out.println("Product added successfully!");
+                    System.out.print("Product ID: ");
+                    String id = safeReadLine().trim();
+
+                    // Check duplicate ID before collecting the remaining details
+                    if (inventory.findById(id) != null) {
+                        System.out.println(
+                            "DUPLICATE PRODUCT ID: " + id
+                            + " already exists. Please use another Product ID."
+                        );
+                        break;
+                    }
+
+                    if (id.isEmpty()) {
+                        System.out.println("INVALID PRODUCT ID. ID cannot be empty.");
+                        break;
+                    }
+
+                    System.out.print("Product Name: ");
+                    String name = safeReadLine();
+
+                    System.out.print(
+                        "Category (Vegetables/Fruits/Dairy/Household Essentials): "
+                    );
+                    String cat = safeReadLine();
+
+                    System.out.print("Unit Price (LKR): ");
+                    double price = Double.parseDouble(safeReadLine());
+
+                    System.out.print("Stock Quantity: ");
+                    int qty = Integer.parseInt(safeReadLine());
+
+                    if (price <= 0 || qty < 0) {
+                        System.out.println(
+                            "INVALID PRODUCT DETAILS: Price must be positive "
+                            + "and stock quantity cannot be negative."
+                        );
+                        break;
+                    }
+
+                    K2703387_Product newProduct =
+                        new K2703387_Product(id, name, cat, price, qty);
+
+                    if (inventory.addProduct(newProduct)) {
+                        System.out.println("Product added successfully!");
+                    }
+
                     break;
+
                 case "2":
                     System.out.print("Enter Product ID to update: ");
-                    K2703387_Product up = inventory.findById(safeReadLine());
-                    if (up == null) { System.out.println("Product not found."); break; }
-                    System.out.print("New Name (" + up.getProductName() + "): "); String nName = safeReadLine();
-                    if (!nName.isEmpty()) up.setProductName(nName);
-                    System.out.print("New Price (" + up.getUnitPrice() + "): "); String nPrice = safeReadLine();
-                    if (!nPrice.isEmpty()) up.setUnitPrice(Double.parseDouble(nPrice));
-                    System.out.println("Product updated.");
+                    String oldId = safeReadLine().trim();
+
+                    K2703387_Product up = inventory.findById(oldId);
+
+                    if (up == null) {
+                        System.out.println("Product not found.");
+                        break;
+                    }
+
+                    System.out.print(
+                        "New Product ID (" + up.getProductId()
+                        + ") - Press Enter to keep existing ID: "
+                    );
+                    String newId = safeReadLine().trim();
+
+                    // Update ID only when a new ID is entered
+                    if (!newId.isEmpty()) {
+                        if (!inventory.updateProductId(oldId, newId)) {
+                            System.out.println(
+                                "Product update cancelled. Existing details remain unchanged."
+                            );
+                            break;
+                        }
+                    }
+
+                    System.out.print("New Name (" + up.getProductName() + "): ");
+                    String nName = safeReadLine();
+                    if (!nName.isEmpty()) {
+                        up.setProductName(nName);
+                    }
+
+                    System.out.print("New Price (" + up.getUnitPrice() + "): ");
+                    String nPrice = safeReadLine();
+                    if (!nPrice.isEmpty()) {
+                        double updatedPrice = Double.parseDouble(nPrice);
+                        if (updatedPrice <= 0) {
+                            System.out.println(
+                                "INVALID PRICE: Price must be greater than zero."
+                            );
+                            break;
+                        }
+                        up.setUnitPrice(updatedPrice);
+                    }
+
+                    System.out.println("Product updated successfully.");
                     break;
+
                 case "3":
                     System.out.print("Enter Product ID to remove: ");
-                    boolean removed = inventory.removeProduct(safeReadLine());
-                    System.out.println(removed ? "Product removed." : "Product not found.");
+                    String removeId = safeReadLine().trim();
+
+                    K2703387_Product productToRemove = inventory.findById(removeId);
+
+                    if (productToRemove == null) {
+                        System.out.println(
+                            "Product not found. No inventory changes were made."
+                        );
+                        break;
+                    }
+
+                    boolean removed = inventory.removeProduct(removeId);
+
+                    if (removed) {
+                        System.out.println(
+                            "Product " + removeId + " removed successfully."
+                        );
+                    } else {
+                        System.out.println("Product removal failed.");
+                    }
+
                     break;
+
                 case "4":
                     System.out.print("Enter Product ID: ");
                     K2703387_Product sp = inventory.findById(safeReadLine());
-                    if (sp == null) { System.out.println("Product not found."); break; }
+
+                    if (sp == null) {
+                        System.out.println("Product not found.");
+                        break;
+                    }
+
                     System.out.print("Enter new stock quantity: ");
-                    sp.setStockQuantity(Integer.parseInt(safeReadLine()));
-                    System.out.println("Updated Status: " + sp.getStockStatus());
+
+                    try {
+                        int newQuantity = Integer.parseInt(safeReadLine());
+
+                        if (newQuantity < 0) {
+                            System.out.println(
+                                "INVALID STOCK QUANTITY: Negative stock quantities are not allowed."
+                            );
+                            break;
+                        }
+
+                        sp.setStockQuantity(newQuantity);
+
+                        System.out.println("Stock quantity updated successfully.");
+                        System.out.println("Updated Status: " + sp.getStockStatus());
+
+                    } catch (NumberFormatException e) {
+                        System.out.println("INVALID INPUT: Please enter a whole number.");
+                    }
+
                     break;
+
                 case "5":
                     System.out.print("Enter Category (Vegetables - Fruits - Dairy - Household Essentials): ");
                     inventory.viewInventoryByCategory(safeReadLine());
@@ -153,13 +277,33 @@ public class K2703387_FreshMartSystem {
 
     private static void registerCustomer() {
         System.out.println("\n--- Customer Registration ---");
-        
+
         String nic = "";
         while (true) {
             System.out.print("NIC (e.g., 951234567V or 12 digits): ");
             nic = safeReadLine();
-            if (NIC_PATTERN.matcher(nic).matches()) break;
-            System.out.println("INVALID NIC: Please enter a valid Sri Lankan NIC.");
+
+            if (!NIC_PATTERN.matcher(nic).matches()) {
+                System.out.println("INVALID NIC: Please enter a valid Sri Lankan NIC.");
+                continue;
+            }
+
+            // Check whether the NIC is already registered
+            boolean nicExists = false;
+
+            for (K2703387_Customer c : customers) {
+                if (c.getNic() != null && c.getNic().equalsIgnoreCase(nic)) {
+                    nicExists = true;
+                    break;
+                }
+            }
+
+            if (nicExists) {
+                System.out.println("DUPLICATE NIC: This NIC is already registered. Please use another NIC.");
+                continue;
+            }
+
+            break;
         }
 
         String name = "";
@@ -211,7 +355,7 @@ public class K2703387_FreshMartSystem {
 
         K2703387_Customer found = null;
         for (K2703387_Customer c : customers) {
-            if ((c.getCustomerId() != null && c.getCustomerId().equalsIgnoreCase(key)) || 
+            if ((c.getCustomerId() != null && c.getCustomerId().equalsIgnoreCase(key)) ||
                 (c.getNic() != null && c.getNic().equalsIgnoreCase(key))) {
                 found = c;
                 break;
@@ -273,7 +417,7 @@ public class K2703387_FreshMartSystem {
                     System.out.print("Order ID to cancel (e.g., 1001 or ORD-1001): ");
                     String cancelId = safeReadLine();
                     if (!cancelId.toUpperCase().startsWith("ORD-")) cancelId = "ORD-" + cancelId;
-                    
+
                     boolean orderFound = false;
                     for (K2703387_Order o : current.getOrderHistory()) {
                         if (o.getOrderId().equalsIgnoreCase(cancelId)) {
@@ -329,7 +473,7 @@ public class K2703387_FreshMartSystem {
                     System.out.print("Enter Order ID (e.g., 1001 or ORD-1001): ");
                     String inputId = safeReadLine();
                     if (!inputId.toUpperCase().startsWith("ORD-")) inputId = "ORD-" + inputId;
-                    
+
                     boolean found = false;
                     for (K2703387_Order o : history) {
                         if (o.getOrderId().equalsIgnoreCase(inputId)) {
@@ -358,6 +502,7 @@ public class K2703387_FreshMartSystem {
 
     private static void placeOrderFlow(K2703387_Customer customer) {
         inventory.viewAllInventory();
+
         K2703387_OrderBuilder builder = new K2703387_OrderBuilder()
                 .setOrderId("ORD-" + (orderCounter))
                 .setCustomer(customer);
@@ -368,9 +513,12 @@ public class K2703387_FreshMartSystem {
         minOrderValues.put("Dairy", 3000.0);
         minOrderValues.put("Household Essentials", 4000.0);
 
+        // ================= SELECT PRODUCTS =================
+
         while (true) {
             System.out.print("\nEnter Product ID to add (or 'done' to proceed): ");
             String pid = safeReadLine();
+
             if (pid.equalsIgnoreCase("done")) {
                 if (builder.orderedItems.isEmpty()) {
                     System.out.println("Orders must contain at least one product. Please add at least one item.");
@@ -378,19 +526,31 @@ public class K2703387_FreshMartSystem {
                 }
 
                 Map<String, Double> categoryTotals = new HashMap<>();
-                for (Map.Entry<K2703387_Product, Integer> entry : builder.orderedItems.entrySet()) {
+
+                for (Map.Entry<K2703387_Product, Integer> entry
+                        : builder.orderedItems.entrySet()) {
                     K2703387_Product p = entry.getKey();
                     int q = entry.getValue();
-                    categoryTotals.put(p.getCategory(), categoryTotals.getOrDefault(p.getCategory(), 0.0) + (p.getUnitPrice() * q));
+
+                    categoryTotals.put(
+                            p.getCategory(),
+                            categoryTotals.getOrDefault(p.getCategory(), 0.0)
+                                    + (p.getUnitPrice() * q)
+                    );
                 }
 
                 boolean minOrderMet = true;
+
                 for (Map.Entry<String, Double> entry : minOrderValues.entrySet()) {
                     String cat = entry.getKey();
                     double minVal = entry.getValue();
                     double actualVal = categoryTotals.getOrDefault(cat, 0.0);
+
                     if (actualVal > 0 && actualVal < minVal) {
-                        System.out.printf("Minimum order value for '%s' is LKR %.2f. Your current total is LKR %.2f.\n", cat, minVal, actualVal);
+                        System.out.printf(
+                                "Minimum order value for '%s' is LKR %.2f. Your current total is LKR %.2f.%n",
+                                cat, minVal, actualVal
+                        );
                         minOrderMet = false;
                     }
                 }
@@ -404,14 +564,17 @@ public class K2703387_FreshMartSystem {
             }
 
             K2703387_Product prod = inventory.findById(pid);
+
             if (prod == null) {
                 System.out.println("Invalid Product ID. Please try again.");
                 continue;
             }
 
             System.out.print("Enter Quantity: ");
+
             try {
                 int qty = Integer.parseInt(safeReadLine());
+
                 if (qty <= 0) {
                     System.out.println("Quantity must be greater than zero.");
                     continue;
@@ -419,23 +582,40 @@ public class K2703387_FreshMartSystem {
 
                 double addedCost = prod.getUnitPrice() * qty;
                 double currentCatTotal = 0.0;
-                for (Map.Entry<K2703387_Product, Integer> entry : builder.orderedItems.entrySet()) {
-                    if (entry.getKey().getCategory().equalsIgnoreCase(prod.getCategory())) {
-                        currentCatTotal += entry.getKey().getUnitPrice() * entry.getValue();
+
+                for (Map.Entry<K2703387_Product, Integer> entry
+                        : builder.orderedItems.entrySet()) {
+                    if (entry.getKey().getCategory()
+                            .equalsIgnoreCase(prod.getCategory())) {
+                        currentCatTotal +=
+                                entry.getKey().getUnitPrice() * entry.getValue();
                     }
                 }
+
                 double projectedCatTotal = currentCatTotal + addedCost;
                 double requiredMin = minOrderValues.getOrDefault(prod.getCategory(), 0.0);
 
                 if (projectedCatTotal < requiredMin) {
-                    System.out.printf("Cannot add item. The total for category '%s' would be LKR %.2f, but the minimum order value is LKR %.2f (Shortfall: LKR %.2f).\n",
-                            prod.getCategory(), projectedCatTotal, requiredMin, (requiredMin - projectedCatTotal));
+                    System.out.printf(
+                            "Cannot add item. The total for category '%s' would be LKR %.2f, but the minimum order value is LKR %.2f (Shortfall: LKR %.2f).%n",
+                            prod.getCategory(),
+                            projectedCatTotal,
+                            requiredMin,
+                            (requiredMin - projectedCatTotal)
+                    );
                     continue;
                 }
 
                 builder.addProduct(prod, qty);
-                System.out.printf("Added %s (LKR %.2f each) x%d = LKR %.2f\n", 
-                        prod.getProductName(), prod.getUnitPrice(), qty, addedCost);
+
+                System.out.printf(
+                        "Added %s (LKR %.2f each) x%d = LKR %.2f%n",
+                        prod.getProductName(),
+                        prod.getUnitPrice(),
+                        qty,
+                        addedCost
+                );
+
             } catch (NumberFormatException nfe) {
                 System.out.println("Please enter a valid numeric quantity.");
             } catch (Exception e) {
@@ -443,70 +623,110 @@ public class K2703387_FreshMartSystem {
             }
         }
 
+        // ================= DELIVERY TIME SLOTS =================
+
         String[] presetSlots = {
-            "08:00 AM - 10:00 AM",
-            "10:00 AM - 12:00 PM",
-            "01:00 PM - 03:00 PM",
-            "03:00 PM - 05:00 PM",
-            "05:00 PM - 07:00 PM"
+                "08:00 AM - 10:00 AM",
+                "10:00 AM - 12:00 PM",
+                "01:00 PM - 03:00 PM",
+                "03:00 PM - 05:00 PM",
+                "05:00 PM - 07:00 PM"
         };
+
+        // ================= DELIVERY DATE VALIDATION =================
 
         while (true) {
             try {
-                System.out.print("Enter Delivery Date (YYYY-MM-DD, must be after today " + LocalDate.now() + "): ");
-                LocalDate date = LocalDate.parse(safeReadLine());
+                System.out.print(
+                        "\nEnter Delivery Date (YYYY-MM-DD, must be after today "
+                        + LocalDate.now() + "): "
+                );
 
-                if (!date.isAfter(LocalDate.now())) {
-                    System.out.println("Same-day or past delivery is not allowed. Delivery date must be after today.");
+                String dateInput = safeReadLine().trim();
+                LocalDate date = LocalDate.parse(dateInput);
+                LocalDate today = LocalDate.now();
+
+                // Reject past dates
+                if (date.isBefore(today)) {
+                    System.out.println(
+                            "PAST DELIVERY DATE NOT ALLOWED: "
+                            + "The delivery date cannot be earlier than today. "
+                            + "Please select a future delivery date."
+                    );
                     continue;
                 }
 
-                System.out.println("\n--- Select Delivery Time Slot ---");
-                for (int i = 0; i < presetSlots.length; i++) {
-                    System.out.println((i + 1) + ". " + presetSlots[i]);
-                }
-                System.out.print("Choose slot number (1-5): ");
-                String slotInput = safeReadLine();
-                
-                int slotIndex = Integer.parseInt(slotInput) - 1;
-                if (slotIndex < 0 || slotIndex >= presetSlots.length) {
-                    System.out.println("Invalid slot selection. Please choose between 1 and 5.");
+                // Reject same-day delivery
+                if (date.isEqual(today)) {
+                    System.out.println(
+                            "SAME-DAY DELIVERY NOT ALLOWED: "
+                            + "Please select a future delivery date."
+                    );
                     continue;
                 }
-                String slot = presetSlots[slotIndex];
 
-                boolean slotTaken = false;
+                // ================= CHECK ENTIRE DATE AVAILABILITY =================
+
+                boolean dateAlreadyBooked = false;
+
                 for (K2703387_Order existingOrder : allOrders) {
-                    if (!existingOrder.getState().getStatusName().equalsIgnoreCase("Cancelled") &&
-                        !existingOrder.getState().getStatusName().equalsIgnoreCase("Delivered")) {
-                        if (existingOrder.getDeliveryDate().isEqual(date) && existingOrder.getTimeSlot().equalsIgnoreCase(slot)) {
-                            slotTaken = true;
+                    String status = existingOrder.getState().getStatusName();
+
+                    // Cancelled orders do not block the delivery date
+                    if (!status.equalsIgnoreCase("Cancelled")) {
+                        // Check DATE ONLY, NOT TIME SLOT
+                        if (existingOrder.getDeliveryDate().isEqual(date)) {
+                            dateAlreadyBooked = true;
                             break;
                         }
                     }
                 }
 
-                if (slotTaken) {
-                    System.out.println("SLOT ALREADY TAKEN: The delivery date (" + date + ") and time slot (" + slot + ") is already booked by another customer. Please choose a different date or slot.");
+                if (dateAlreadyBooked) {
+                    System.out.println("\n==============================================");
+                    System.out.println("          DELIVERY DATE ALREADY BOOKED");
+                    System.out.println("==============================================");
+                    System.out.println("Sorry! The delivery date " + date + " is already booked by another customer.");
+                    System.out.println("All delivery time slots for this date are unavailable.");
+                    System.out.println("Please select a different delivery date.");
+                    System.out.println("==============================================");
                     continue;
                 }
 
-                builder.setDeliveryDateTime(date, slot);
-                
-                K2703387_Order order = builder.build();
+                // ================= SELECT DELIVERY TIME SLOT =================
 
+                System.out.println("\n--- Select Delivery Time Slot ---");
+
+                for (int i = 0; i < presetSlots.length; i++) {
+                    System.out.println((i + 1) + ". " + presetSlots[i]);
+                }
+
+                System.out.print("Choose slot number (1-5): ");
+                String slotInput = safeReadLine();
+                int slotIndex = Integer.parseInt(slotInput) - 1;
+
+                if (slotIndex < 0 || slotIndex >= presetSlots.length) {
+                    System.out.println("Invalid slot selection. Please choose between 1 and 5.");
+                    continue;
+                }
+
+                String slot = presetSlots[slotIndex];
+
+                // ================= BUILD AND ACCEPT ORDER =================
+
+                builder.setDeliveryDateTime(date, slot);
+
+                K2703387_Order order = builder.build();
                 order.computeBill(new K2703387_VegetablePricingStrategy());
 
-                // Order is already added to customer history
-                // by the Order constructor.
-                // Add it only to the system-wide order collection.
+                // Add order to system-wide collection
                 allOrders.add(order);
-
                 orderCounter++;
 
+                System.out.println("\nOrder successfully placed!");
                 break;
 
-            } catch (NumberFormatException | DateTimeParseException dtpe) {
+            } catch (NumberFormatException | DateTimeParseException e) {
                 System.out.println("Invalid input format. Please check your date format (YYYY-MM-DD) and slot number (1-5).");
             } catch (Exception e) {
                 System.out.println(e.getMessage());

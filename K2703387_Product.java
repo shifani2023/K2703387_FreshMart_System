@@ -15,6 +15,10 @@ public class K2703387_Product {
     }
 
     public String getProductId() { return productId; }
+
+    public void setProductId(String productId) {
+        this.productId = productId;
+    }
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
     public String getProductName() { return productName; }

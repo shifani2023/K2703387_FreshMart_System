@@ -57,26 +57,44 @@ public class K2703387_OrderBuilder {
         return this;
     }
 
-    public K2703387_OrderBuilder setDeliveryDateTime(
-            LocalDate deliveryDate, String timeSlot) {
+    
+public K2703387_OrderBuilder setDeliveryDateTime(
+        LocalDate deliveryDate, String timeSlot) {
 
-        if (deliveryDate == null ||
-                !deliveryDate.isAfter(LocalDate.now())) {
+    LocalDate today = LocalDate.now();
 
-            throw new IllegalArgumentException(
-                    "RULE VIOLATION: Same-day or past delivery is not allowed. Select a future date.");
-        }
-
-        if (timeSlot == null || timeSlot.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "RULE VIOLATION: Delivery time slot must be selected.");
-        }
-
-        this.deliveryDate = deliveryDate;
-        this.timeSlot = timeSlot;
-
-        return this;
+    if (deliveryDate == null) {
+        throw new IllegalArgumentException(
+            "INVALID DELIVERY DATE: Please enter a valid date."
+        );
     }
+
+    if (deliveryDate.isBefore(today)) {
+        throw new IllegalArgumentException(
+            "PAST DELIVERY DATE NOT ALLOWED: "
+            + "The delivery date cannot be earlier than today. "
+            + "Please select a future delivery date."
+        );
+    }
+
+    if (deliveryDate.isEqual(today)) {
+        throw new IllegalArgumentException(
+            "SAME-DAY DELIVERY NOT ALLOWED: "
+            + "Please select a future delivery date."
+        );
+    }
+
+    if (timeSlot == null || timeSlot.trim().isEmpty()) {
+        throw new IllegalArgumentException(
+            "RULE VIOLATION: Delivery time slot must be selected."
+        );
+    }
+
+    this.deliveryDate = deliveryDate;
+    this.timeSlot = timeSlot;
+
+    return this;
+}
 
     // ================= BUILD ORDER =================
 

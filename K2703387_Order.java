@@ -360,11 +360,17 @@ public class K2703387_Order {
         invoice.append("Order Status      : ")
                 .append(getStatus()).append("\n");
 
+        
+        invoice.append("Customer ID       : ")
+                .append(customer.getCustomerId())
+                .append("\n");
+
         invoice.append("Customer Name     : ")
                 .append(customer.getFullName())
                 .append(" (NIC: ")
                 .append(customer.getNic())
                 .append(")\n");
+
 
         invoice.append("Contact & Email   : ")
                 .append(customer.getContactNumber())
