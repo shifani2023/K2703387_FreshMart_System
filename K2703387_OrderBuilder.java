@@ -24,6 +24,8 @@ public class K2703387_OrderBuilder {
         return this;
     }
 
+    // ================= ADD PRODUCT =================
+
     public K2703387_OrderBuilder addProduct(
             K2703387_Product product, int quantity) {
 
@@ -41,60 +43,79 @@ public class K2703387_OrderBuilder {
                     "' (Must be 'In Stock').");
         }
 
-        if (quantity <= 0 ||
-                quantity > product.getStockQuantity()) {
-
+        if (quantity <= 0) {
             throw new IllegalArgumentException(
                     "RULE VIOLATION: Invalid quantity requested for " +
-                    product.getProductName());
+                    product.getProductName() +
+                    ". Quantity must be greater than zero.");
         }
 
-        orderedItems.put(
-                product,
-                orderedItems.getOrDefault(product, 0) + quantity
-        );
+        // Check previously added quantity
+        int existingQuantity =
+                orderedItems.getOrDefault(product, 0);
+
+        // Calculate combined quantity
+        int totalQuantity = existingQuantity + quantity;
+
+        // Validate combined quantity against available stock
+        if (totalQuantity > product.getStockQuantity()) {
+            throw new IllegalArgumentException(
+                    "RULE VIOLATION: Insufficient stock for " +
+                    product.getProductName() + ". " +
+                    "Available Stock: " + product.getStockQuantity() +
+                    " units. Already Added: " + existingQuantity +
+                    " units. Additional Requested: " + quantity +
+                    " units. Total Requested: " + totalQuantity +
+                    " units.");
+        }
+
+        // Add product with updated total quantity
+        orderedItems.put(product, totalQuantity);
 
         return this;
     }
 
-    
-public K2703387_OrderBuilder setDeliveryDateTime(
-        LocalDate deliveryDate, String timeSlot) {
 
-    LocalDate today = LocalDate.now();
+    // ================= DELIVERY DATE AND TIME =================
 
-    if (deliveryDate == null) {
-        throw new IllegalArgumentException(
-            "INVALID DELIVERY DATE: Please enter a valid date."
-        );
+    public K2703387_OrderBuilder setDeliveryDateTime(
+            LocalDate deliveryDate, String timeSlot) {
+
+        LocalDate today = LocalDate.now();
+
+        if (deliveryDate == null) {
+            throw new IllegalArgumentException(
+                "INVALID DELIVERY DATE: Please enter a valid date."
+            );
+        }
+
+        if (deliveryDate.isBefore(today)) {
+            throw new IllegalArgumentException(
+                "PAST DELIVERY DATE NOT ALLOWED: "
+                + "The delivery date cannot be earlier than today. "
+                + "Please select a future delivery date."
+            );
+        }
+
+        if (deliveryDate.isEqual(today)) {
+            throw new IllegalArgumentException(
+                "SAME-DAY DELIVERY NOT ALLOWED: "
+                + "Please select a future delivery date."
+            );
+        }
+
+        if (timeSlot == null || timeSlot.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                "RULE VIOLATION: Delivery time slot must be selected."
+            );
+        }
+
+        this.deliveryDate = deliveryDate;
+        this.timeSlot = timeSlot;
+
+        return this;
     }
 
-    if (deliveryDate.isBefore(today)) {
-        throw new IllegalArgumentException(
-            "PAST DELIVERY DATE NOT ALLOWED: "
-            + "The delivery date cannot be earlier than today. "
-            + "Please select a future delivery date."
-        );
-    }
-
-    if (deliveryDate.isEqual(today)) {
-        throw new IllegalArgumentException(
-            "SAME-DAY DELIVERY NOT ALLOWED: "
-            + "Please select a future delivery date."
-        );
-    }
-
-    if (timeSlot == null || timeSlot.trim().isEmpty()) {
-        throw new IllegalArgumentException(
-            "RULE VIOLATION: Delivery time slot must be selected."
-        );
-    }
-
-    this.deliveryDate = deliveryDate;
-    this.timeSlot = timeSlot;
-
-    return this;
-}
 
     // ================= BUILD ORDER =================
 
@@ -189,12 +210,20 @@ public K2703387_OrderBuilder setDeliveryDateTime(
                                 + " is no longer In Stock.");
             }
 
-            if (quantity <= 0 ||
-                    quantity > product.getStockQuantity()) {
-
+            if (quantity <= 0) {
                 throw new IllegalStateException(
-                        "Insufficient stock for "
-                                + product.getProductName());
+                        "RULE VIOLATION: Invalid quantity for "
+                                + product.getProductName() +
+                                ". Quantity must be greater than zero.");
+            }
+
+            if (quantity > product.getStockQuantity()) {
+                throw new IllegalStateException(
+                        "RULE VIOLATION: Insufficient stock for " +
+                        product.getProductName() + ". " +
+                        "Available Stock: " + product.getStockQuantity() +
+                        " units. Requested Quantity: " + quantity +
+                        " units.");
             }
         }
 
